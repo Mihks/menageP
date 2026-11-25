@@ -1,0 +1,4 @@
+<?php
+// Copier ce fichier en config_sync.local.php puis remplacer par un token long et aléatoire.
+// Ce fichier reste local : il est ignoré par Git.
+define('MP_SYNC_TOKEN', 'REMPLACEZ_PAR_UN_TOKEN_LONG_ALEATOIRE');

@@ -1,0 +1,9 @@
+config_sync.local.php
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+*.log
+archives/
+.vscode/
+database/*.db.TXT
+database/*.sqbpro

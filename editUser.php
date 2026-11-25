@@ -1,0 +1,46 @@
+<?php
+require_once __DIR__ . '/includes/app_session.php';
+require_once __DIR__ . '/database/database.php';
+mp_require_admin();
+mp_require_csrf();
+
+$data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    mp_fail('Données JSON invalides.');
+}
+
+if (!isset($data['id'], $data['pseudo'], $data['password'])) {
+    mp_fail('Données manquantes.');
+}
+
+$pseudo = mp_text($data['pseudo']);
+$password = (string)$data['password'];
+
+if (mb_strlen($pseudo) < 5 || mb_strlen($pseudo) > 25) {
+    mp_fail('Le pseudo doit contenir entre 5 et 25 caractères.');
+}
+if (mb_strlen($password) < 8 || mb_strlen($password) > 72) {
+    mp_fail('Le mot de passe doit contenir entre 8 et 72 caractères.');
+}
+
+try {
+    $stmt = $pdo->prepare('UPDATE admins SET pseudo = ?, password = ? WHERE id = ?');
+    $stmt->execute([
+        $pseudo,
+        password_hash($password, PASSWORD_DEFAULT),
+        (string)$data['id'],
+    ]);
+
+    if ($stmt->rowCount() === 0) {
+        mp_fail('Aucune modification effectuée ou utilisateur introuvable.', 404);
+    }
+
+    // Le pseudo affiché côté client est mis à jour sans renvoyer le mot de passe.
+    if ((string)$data['id'] === (string)$_SESSION['user_id']) {
+        $_SESSION['pseudo'] = $pseudo;
+    }
+
+    mp_json(['success' => true, 'session' => mp_current_user(), 'message' => 'Utilisateur mis à jour avec succès.']);
+} catch (Throwable $e) {
+    mp_fail(mp_safe_exception($e, 'la modification d’un utilisateur'), 500, $e->getMessage());
+}
