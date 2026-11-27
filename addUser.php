@@ -13,6 +13,7 @@ if (!is_array($data)) {
 
 $pseudo = mp_text($data['pseudo'] ?? '');
 $password = isset($data['password']) ? (string)$data['password'] : '';
+$passwordConfirm = isset($data['password_confirmation']) ? (string)$data['password_confirmation'] : null;
 $typeUser = isset($data['typeUser']) ? (string)$data['typeUser'] : 'gerant';
 $tel = isset($data['tel']) ? mp_text($data['tel']) : '';
 
@@ -23,6 +24,9 @@ if ($pseudoLength < 5 || $pseudoLength > 25 || preg_match('/[<>]/', $pseudo)) {
 }
 if ($passwordLength < 8 || $passwordLength > 72) {
     mp_fail('Le mot de passe doit contenir entre 8 et 72 caractères.');
+}
+if ($passwordConfirm === null || !hash_equals($password, $passwordConfirm)) {
+    mp_fail('Les mots de passe ne correspondent pas.');
 }
 if (!in_array($typeUser, ['admin', 'gerant'], true)) {
     mp_fail('Type de compte invalide.');
@@ -37,8 +41,9 @@ try {
 
     $stmt = $pdo->prepare('INSERT INTO admins (pseudo, tel, password, typeUser) VALUES (?, ?, ?, ?)');
     $stmt->execute([$pseudo, $tel, password_hash($password, PASSWORD_DEFAULT), $typeUser]);
+    $userId = (string)$pdo->lastInsertId();
 
-    mp_audit($pdo, 'create', 'utilisateur', (string)$pdo->lastInsertId(), [
+    mp_audit($pdo, 'create', 'utilisateur', $userId, [
         'pseudo' => $pseudo,
         'typeUser' => $typeUser,
     ]);
@@ -47,7 +52,7 @@ try {
         'success' => true,
         'message' => 'Utilisateur ajouté avec succès.',
         'user' => [
-            'id' => $pdo->lastInsertId(),
+            'id' => $userId,
             'pseudo' => $pseudo,
             'tel' => $tel,
             'typeUser' => $typeUser,

@@ -362,8 +362,12 @@ $mpSessionUser = mp_current_user();
                         </div>
                         <div class="form-group col-md-6">
                             <label for="editPasswordId">Mot de passe</label>
-                            <input id="editPasswordId" type="password" class="form-control">
+                            <input id="editPasswordId" type="password" class="form-control" autocomplete="new-password" placeholder="Entre 8 et 72 caractères">
                         </div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="editPasswordConfirmId">Confirmer le mot de passe</label>
+                        <input id="editPasswordConfirmId" type="password" class="form-control" autocomplete="new-password" placeholder="Ressaisissez le mot de passe">
                     </div>
                     <input type="hidden" id="editUserIndex">
                 </div>
@@ -397,6 +401,10 @@ $mpSessionUser = mp_current_user();
                     <div class="form-group">
                         <label for="newUserPassword">Mot de passe</label>
                         <input id="newUserPassword" type="password" class="form-control" autocomplete="new-password" placeholder="Entre 8 et 72 caractères">
+                    </div>
+                    <div class="form-group">
+                        <label for="newUserPasswordConfirm">Confirmer le mot de passe</label>
+                        <input id="newUserPasswordConfirm" type="password" class="form-control" autocomplete="new-password" placeholder="Ressaisissez le mot de passe">
                     </div>
                     <div class="form-row">
                         <div class="form-group col-md-6">

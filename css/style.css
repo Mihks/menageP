@@ -1355,6 +1355,13 @@ select.form-control:focus {
     border-radius: 10px;
 }
 
+.mp-users-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
 /* ---------- Tableau de bord ---------- */
 
 .mp-dash {

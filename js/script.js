@@ -550,6 +550,7 @@ const formatDate = (date)=> {
 let listCommandes = [];
 let listServices = [];
 let sessions = {};
+let adminUsers = [];
 const notification = document.getElementById('notif');
 const tabBody = document.querySelector('.myTbody');
 const tbodyService = document.querySelector('.TbodyS');
@@ -794,18 +795,23 @@ const showEditServiceModal = (index) => {
 };
 
 const showEditUserModal = (user_id) => {
-    // Le mot de passe n'est jamais pré-rempli : l'utilisateur doit le saisir à nouveau.
-    if (sessions.id == user_id) {
-        document.getElementById('editUserNomId').value = sessions.pseudo;
-        const passwordField = document.getElementById('editPasswordId');
-        if (passwordField) passwordField.value = '';
-        document.getElementById('editUserIndex').value = sessions.id;
+    // Le mot de passe n'est jamais pré-rempli : il doit être ressaisi et confirmé.
+    const id = Number(user_id);
+    const found = adminUsers.find(user => Number(user.id) === id);
+    const isSelf = id === Number(sessions.id);
+    const pseudo = found ? found.pseudo : (isSelf ? sessions.pseudo : '');
 
-        $('#editUserModal').modal('show');
-    } else {
-        console.error('Utilisateur non trouvé');
+    if (!pseudo) {
         showNotification('Utilisateur non trouvé', 'red');
+        return;
     }
+
+    document.getElementById('editUserNomId').value = pseudo;
+    document.getElementById('editPasswordId').value = '';
+    document.getElementById('editPasswordConfirmId').value = '';
+    document.getElementById('editUserIndex').value = id;
+
+    $('#editUserModal').modal('show');
 };
 
 
@@ -863,7 +869,8 @@ const confirmEditUser = () => {
     const index = document.getElementById('editUserIndex').value;
     const nom = document.getElementById('editUserNomId').value;
     const password = document.getElementById('editPasswordId').value;
-    editerUser(index, nom, password);
+    const passwordConfirm = document.getElementById('editPasswordConfirmId').value;
+    editerUser(index, nom, password, passwordConfirm);
 };
 
 const loadUsers = () => {
@@ -879,6 +886,7 @@ const loadUsers = () => {
                 return;
             }
             const users = data.users || [];
+            adminUsers = users;
             if (users.length === 0) {
                 container.textContent = 'Aucun utilisateur enregistré.';
                 return;
@@ -888,9 +896,11 @@ const loadUsers = () => {
             users.forEach(user => {
                 const isSelf = Number(user.id) === Number(sessions.id);
                 const typeClass = user.typeUser === 'admin' ? 'is-info' : 'is-muted';
-                const action = isSelf
+                const editBtn = `<button type="button" class="btn btn-outline-primary btn-sm" aria-label="Éditer le compte de ${escapeHtml(user.pseudo)}" onclick="showEditUserModal(${Number(user.id)})"><i class="fas fa-edit"></i> Éditer</button>`;
+                const deleteBtn = isSelf
                     ? '<span class="mp-badge is-muted">Vous</span>'
                     : `<button type="button" class="btn btn-danger btn-sm" aria-label="Supprimer le compte de ${escapeHtml(user.pseudo)}" onclick="demanderSuppressionUser(${Number(user.id)}, this)"><i class="fas fa-trash"></i> Supprimer</button>`;
+                const action = `<div class="mp-users-actions">${editBtn}${deleteBtn}</div>`;
                 html += `<tr><td class="mp-client-name">${escapeHtml(user.pseudo)}</td><td><span class="mp-badge ${typeClass}">${escapeHtml(user.typeUser)}</span></td><td>${escapeHtml(user.tel || '—')}</td><td>${action}</td></tr>`;
             });
             html += '</tbody></table></div>';
@@ -902,7 +912,7 @@ const loadUsers = () => {
 };
 
 const showAddUserModal = () => {
-    ['newUserPseudo', 'newUserPassword', 'newUserTel'].forEach(id => {
+    ['newUserPseudo', 'newUserPassword', 'newUserPasswordConfirm', 'newUserTel'].forEach(id => {
         const field = document.getElementById(id);
         if (field) field.value = '';
     });
@@ -915,14 +925,16 @@ const confirmAddUser = () => {
     ajouterUser(
         document.getElementById('newUserPseudo').value,
         document.getElementById('newUserPassword').value,
+        document.getElementById('newUserPasswordConfirm').value,
         document.getElementById('newUserType').value,
         document.getElementById('newUserTel').value
     );
 };
 
-const ajouterUser = (pseudo, password, typeUser, tel) => {
+const ajouterUser = (pseudo, password, passwordConfirm, typeUser, tel) => {
     pseudo = String(pseudo || '').trim();
     password = String(password || '');
+    passwordConfirm = String(passwordConfirm || '');
     tel = String(tel || '').trim();
 
     if (!pseudo || !password) {
@@ -937,6 +949,10 @@ const ajouterUser = (pseudo, password, typeUser, tel) => {
         showNotification('Le mot de passe doit contenir entre 8 et 72 caractères.', 'red');
         return;
     }
+    if (password !== passwordConfirm) {
+        showNotification('Les mots de passe ne correspondent pas.', 'red');
+        return;
+    }
     if (['admin', 'gerant'].indexOf(typeUser) === -1) {
         showNotification('Type de compte invalide.', 'red');
         return;
@@ -947,7 +963,13 @@ const ajouterUser = (pseudo, password, typeUser, tel) => {
         headers: {
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ pseudo: pseudo, password: password, typeUser: typeUser, tel: tel })
+        body: JSON.stringify({
+            pseudo: pseudo,
+            password: password,
+            password_confirmation: passwordConfirm,
+            typeUser: typeUser,
+            tel: tel
+        })
     })
     .then(response => response.json())
     .then(data => {
@@ -1098,35 +1120,37 @@ const isValidSenegalPhoneNumber = (number) => {
 }
 
 
-const editerUser = (userId,userName,userPassword) => {
-    userName = userName.trim();
+const editerUser = (userId, userName, userPassword, userPasswordConfirm) => {
+    const id = Number(userId);
+    userName = String(userName || '').trim();
     userPassword = String(userPassword || '');
-    if (userId && userName && userPassword) {
+    userPasswordConfirm = String(userPasswordConfirm || '');
 
-        if (userId != sessions.id) {
-            showNotification('Erreur l\'ID ne correspond pas','red');
-            return;
-        }
+    if (!id || !userName || !userPassword) {
+        showNotification('Veuillez bien remplir vos champs...', 'red');
+        return;
+    }
+    if (userPassword !== userPasswordConfirm) {
+        showNotification('Les mots de passe ne correspondent pas.', 'red');
+        return;
+    }
+    if (userName.length < 5 || userName.length > 25) {
+        showNotification('le pseudo doit contenir au moins 5 caractères mais pas plus de 25 caractères.', 'red');
+        return;
+    }
+    if (userPassword.length < 8 || userPassword.length > 72) {
+        showNotification('Le mot de passe doit être compris entre 8 et 72 caractères.', 'red');
+        return;
+    }
 
-        if (userName.length < 5 || userName.length > 25) {
-            showNotification('le pseudo doit contenir au moins 5 caractères mais pas plus de 25 caractères.','red');
-            return;
-        }
+    const userData = {
+        id: id,
+        pseudo: userName,
+        password: userPassword,
+        password_confirmation: userPasswordConfirm
+    };
 
-        if (userPassword.length < 8 || userPassword.length > 72) {
-            showNotification('Le mot de passe doit être compris entre 8 et 72 caractères.','red');
-            return;
-        }
-
-        const userData = {
-            id: userId,
-            pseudo: userName,
-            password: userPassword
-        };
-        
-        
-    // Send the data via AJAX
-    fetch(`editUser.php`, {
+    fetch('editUser.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -1138,14 +1162,18 @@ const editerUser = (userId,userName,userPassword) => {
         if (data.success) {
             showNotification(data.message, 'green');
             $('#editUserModal').modal('hide');
-            sessions.pseudo = (data.session && data.session.pseudo) || userName;
-            window.MP_SESSION = {
-                id: sessions.id,
-                pseudo: sessions.pseudo,
-                typeUser: sessions.typeUser
-            };
-            $("#compteNomUser").text(sessions.pseudo);
-            saveToLocalStorage();
+            // La session locale ne change que si l'administrateur édite son propre compte.
+            if (id === Number(sessions.id)) {
+                sessions.pseudo = (data.session && data.session.pseudo) || userName;
+                window.MP_SESSION = {
+                    id: sessions.id,
+                    pseudo: sessions.pseudo,
+                    typeUser: sessions.typeUser
+                };
+                $("#compteNomUser").text(sessions.pseudo);
+                saveToLocalStorage();
+            }
+            loadUsers();
         } else {
             showNotification(data.message, 'red');
         }
@@ -1154,10 +1182,6 @@ const editerUser = (userId,userName,userPassword) => {
         console.error('Erreur:', error);
         showNotification('Une erreur est survenue', 'red');
     });
-
-    }else{
-        showNotification('Veuillez bien remplir vos champs...', 'red');
-    }
 };
 
 const afficherChiffresVentes = (date) => {

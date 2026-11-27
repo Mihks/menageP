@@ -10,18 +10,22 @@ if (!is_array($data)) {
     mp_fail('Données JSON invalides.');
 }
 
-if (!isset($data['id'], $data['pseudo'], $data['password'])) {
+if (!isset($data['id'], $data['pseudo'], $data['password'], $data['password_confirmation'])) {
     mp_fail('Données manquantes.');
 }
 
 $pseudo = mp_text($data['pseudo']);
 $password = (string)$data['password'];
+$passwordConfirm = (string)$data['password_confirmation'];
 
 if (mb_strlen($pseudo) < 5 || mb_strlen($pseudo) > 25) {
     mp_fail('Le pseudo doit contenir entre 5 et 25 caractères.');
 }
 if (mb_strlen($password) < 8 || mb_strlen($password) > 72) {
     mp_fail('Le mot de passe doit contenir entre 8 et 72 caractères.');
+}
+if (!hash_equals($password, $passwordConfirm)) {
+    mp_fail('Les mots de passe ne correspondent pas.');
 }
 
 try {
