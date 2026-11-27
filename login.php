@@ -38,7 +38,8 @@ function login_failed(): void
 }
 
 try {
-    $stmt = $pdo->prepare('SELECT id, pseudo, password, typeUser FROM admins WHERE pseudo = ? LIMIT 1');
+    // En cas de pseudo dupliqué dans la base fournie, le compte admin est prioritaire.
+    $stmt = $pdo->prepare("SELECT id, pseudo, password, typeUser FROM admins WHERE pseudo = ? ORDER BY (typeUser = 'admin') DESC, id ASC LIMIT 1");
     $stmt->execute([$username]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 

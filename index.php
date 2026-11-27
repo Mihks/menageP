@@ -20,9 +20,15 @@ $mpSessionUser = mp_current_user();
 </head>
 
 <body>
-    <header class="bg-primary text-white text-center app-header">
+    <header class="bg-primary text-white app-header">
         <div class="header-inner">
-            <h2 class="app-title">Gestion de pressing Menage Propre <img src="images/menageP.jpg" alt=""></h2>
+            <div class="header-brand">
+                <span class="header-logo"><img src="images/menageP.jpg" alt="Logo Menage Propre"></span>
+                <span class="header-brand-text">
+                    <h2 class="app-title">Gestion de pressing <strong>Menage Propre</strong></h2>
+                    <span class="app-subtitle"><i class="fas fa-magic"></i> Votre espace de gestion quotidienne</span>
+                </span>
+            </div>
             <div id="notif" role="alert"></div>
         </div>
     </header>
@@ -32,16 +38,16 @@ $mpSessionUser = mp_current_user();
             <div class="card-header">
                 <ul class="nav nav-tabs" id="myTab" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" id="commande-tab" data-toggle="tab" href="#commande" role="tab" aria-controls="commande" aria-selected="true">Commande</a>
+                        <a class="nav-link active" id="commande-tab" data-toggle="tab" href="#commande" role="tab" aria-controls="commande" aria-selected="true"><i class="fas fa-receipt mr-1"></i> Commande</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="service-tab" data-toggle="tab" href="#service" role="tab" aria-controls="service" aria-selected="false">Service</a>
+                        <a class="nav-link" id="service-tab" data-toggle="tab" href="#service" role="tab" aria-controls="service" aria-selected="false"><i class="fas fa-concierge-bell mr-1"></i> Service</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="infosCompte-tab" data-toggle="tab" href="#infosCompte" role="tab" aria-controls="infosCompte" aria-selected="false">Infos utilisateur</a>
+                        <a class="nav-link" id="infosCompte-tab" data-toggle="tab" href="#infosCompte" role="tab" aria-controls="infosCompte" aria-selected="false"><i class="fas fa-user-cog mr-1"></i> Infos utilisateur</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="chiffres-tab" data-toggle="tab" href="#chiffres" role="tab" aria-controls="chiffres" aria-selected="false">Tableau de bord</a>
+                        <a class="nav-link" id="chiffres-tab" data-toggle="tab" href="#chiffres" role="tab" aria-controls="chiffres" aria-selected="false"><i class="fas fa-chart-bar mr-1"></i> Tableau de bord</a>
                     </li>
                 </ul>
             </div>
@@ -49,7 +55,12 @@ $mpSessionUser = mp_current_user();
                 <div class="tab-content" id="myTabContent">
                     <!-- Ajouter une commande -->
                     <div class="tab-pane fade show active" id="commande" role="tabpanel" aria-labelledby="commande-tab" aria-label="Veuillez saisir le nom du client">
-                    <h6><i class="fas fa-plus-circle"></i> Ajouter une Commande</h6>
+                    <div class="mp-command-actions">
+                        <h6><i class="fas fa-plus-circle"></i> Ajouter une Commande</h6>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="ouvrirScanModal()">
+                            <i class="fas fa-camera mr-1"></i> Scanner une photo
+                        </button>
+                    </div>
                     <form id="formAjout">
                         <div class="form-row">
                             <div class="form-group col-md-2 hint--top hint--rounded" aria-label="Veuillez saisir le nom du client">
@@ -122,16 +133,22 @@ $mpSessionUser = mp_current_user();
         </div>
 
         <div class="card mb-4">
-            <form>
-                <button type="button"  id="syncBtn"  class="btn btn-primary btn-block">Mettre à jour le site</button>
-            </form>
+            <div class="card-body mp-sync-cta">
+                <span class="mp-cta-icon"><i class="fas fa-sync-alt"></i></span>
+                <div class="mp-cta-copy">
+                    <h5 class="mb-1"><i class="fas fa-cloud-upload-alt text-primary mr-1"></i> Synchronisation</h5>
+                    <small class="mp-help-inline">Publier les dernières données sur le site distant.</small>
+                </div>
+                <button type="button" id="syncBtn" class="btn btn-primary"><i class="fas fa-sync-alt mr-1"></i> Mettre à jour le site</button>
+            </div>
          </div>
 
         <!-- Import de fichiers (XML, Excel, CSV, PDF, DOCX, JSON, TXT) -->
         <div class="card mb-4">
             <div class="card-body mp-import-cta">
-                <div>
-                    <h5 class="mb-1"><i class="fas fa-file-import"></i> Import de fichiers</h5>
+                <span class="mp-cta-icon"><i class="fas fa-file-import"></i></span>
+                <div class="mp-cta-copy">
+                    <h5 class="mb-1">Import de fichiers</h5>
                     <small class="mp-help-inline">Excel, XML, CSV, PDF, DOCX, JSON, TXT → extraction et enregistrement en base</small>
                 </div>
                 <button type="button" id="importBtn" class="btn btn-primary"><i class="fas fa-upload"></i> Importer des fichiers</button>
@@ -271,6 +288,76 @@ $mpSessionUser = mp_current_user();
                     </button>
                     <button type="button" class="btn btn-success hint--success hint--top hint--rounded" aria-label="Enregistrer" data-dismiss="modal" onclick="confirmEditUser()">
                         <i class="fas fa-check-circle"></i></button>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal nouvel utilisateur -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" role="dialog" aria-labelledby="addUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addUserModalLabel">Nouvel utilisateur</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="newUserPseudo">Pseudo</label>
+                        <input id="newUserPseudo" type="text" class="form-control" autocomplete="username" placeholder="Entre 5 et 25 caractères">
+                    </div>
+                    <div class="form-group">
+                        <label for="newUserPassword">Mot de passe</label>
+                        <input id="newUserPassword" type="password" class="form-control" autocomplete="new-password" placeholder="Entre 8 et 72 caractères">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="newUserType">Type de compte</label>
+                            <select id="newUserType" class="form-control">
+                                <option value="gerant">Gérant</option>
+                                <option value="admin">Administrateur</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="newUserTel">Téléphone (facultatif)</label>
+                            <input id="newUserTel" type="text" class="form-control" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary hint--top hint--rounded" aria-label="Fermer" data-dismiss="modal">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                    <button type="button" class="btn btn-success hint--success hint--top hint--rounded" aria-label="Créer l'utilisateur" onclick="confirmAddUser()">
+                        <i class="fas fa-user-plus"></i> Créer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal confirmation suppression utilisateur -->
+    <div class="modal fade" id="deleteUserModal" tabindex="-1" role="dialog" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteUserModalLabel"><i class="fas fa-trash text-danger mr-2"></i> Confirmer la suppression</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p id="deleteUserMessage"></p>
+                    <p class="text-danger mb-0"><small>Cette action est définitive.</small></p>
+                    <input type="hidden" id="deleteUserId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-danger" id="deleteUserConfirmBtn" onclick="confirmerSuppressionUser()">
+                        <i class="fas fa-trash"></i> Supprimer définitivement
                     </button>
                 </div>
             </div>
@@ -516,14 +603,149 @@ $mpSessionUser = mp_current_user();
             </div>
         </div>
 
+        <!-- Module scan OCR : photo ou webcam, liste éditable, validation groupée -->
+        <div class="modal fade mp-scan-modal" id="scanModal" tabindex="-1" role="dialog" aria-labelledby="scanModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="scanModalLabel"><i class="fas fa-camera-retro mr-2"></i> Scanner une liste de commandes</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Fermer"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mp-scan-intro mb-3">
+                            <i class="fas fa-info-circle mr-1"></i> La lecture se fait sur votre ordinateur : nom, téléphone et quantité sont extraits de la photo.
+                            Vérifiez chaque ligne, complétez les autres champs, puis validez la liste.
+                        </p>
+
+                        <div class="form-row mp-scan-toolbar">
+                            <div class="form-group col-md-2">
+                                <label class="mp-scan-label" for="scanDateCmde">Date commande</label>
+                                <input type="date" id="scanDateCmde" class="form-control form-control-sm">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label class="mp-scan-label" for="scanDateLivraison">Livraison</label>
+                                <input type="date" id="scanDateLivraison" class="form-control form-control-sm">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label class="mp-scan-label" for="scanService">Service</label>
+                                <select id="scanService" class="form-control form-control-sm"></select>
+                            </div>
+                            <div class="form-group col-md-1">
+                                <label class="mp-scan-label" for="scanAvance">Avance</label>
+                                <input type="number" min="0" step="any" id="scanAvance" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="form-group col-md-1">
+                                <label class="mp-scan-label" for="scanRemise">Remise</label>
+                                <input type="number" min="0" step="any" id="scanRemise" class="form-control form-control-sm" value="0">
+                            </div>
+                            <div class="form-group col-md-1">
+                                <label class="mp-scan-label" for="scanEtat">Statut</label>
+                                <select id="scanEtat" class="form-control form-control-sm">
+                                    <option value="En cours" selected>En cours</option>
+                                    <option value="Terminé">Terminé</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label class="mp-scan-label">&nbsp;</label>
+                                <button type="button" class="btn btn-secondary btn-sm btn-block" onclick="mpAppliquerAToutes()">
+                                    <i class="fas fa-angle-double-right mr-1"></i> Appliquer
+                                </button>
+                            </div>
+                            <div class="form-group col-md-1">
+                                <label class="mp-scan-label">&nbsp;</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-block" onclick="mpScanAjouterLigne()" title="Ajouter une ligne">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mp-scan-capture">
+                            <div class="mp-scan-actions">
+                                <label class="btn btn-primary btn-sm mb-0" id="mpScanFileBtn" for="scanFileInput">
+                                    <i class="fas fa-image mr-1"></i> Choisir une photo
+                                </label>
+                                <input type="file" id="scanFileInput" accept="image/*" class="d-none">
+                                <button type="button" id="mpScanCamBtn" class="btn btn-info btn-sm" onclick="mpScanDemarrerWebcam()">
+                                    <i class="fas fa-video mr-1"></i> Utiliser la webcam
+                                </button>
+                                <button type="button" id="mpScanCaptureBtn" class="btn btn-success btn-sm" style="display: none;" onclick="mpScanCapturerWebcam()">
+                                    <i class="fas fa-camera mr-1"></i> Prendre la photo
+                                </button>
+                                <button type="button" id="mpScanStopBtn" class="btn btn-outline-secondary btn-sm" style="display: none;" onclick="mpScanArreterWebcam()">
+                                    <i class="fas fa-stop mr-1"></i> Arrêter
+                                </button>
+                            </div>
+                            <div class="mp-scan-media">
+                                <img id="mpScanPreview" alt="Aperçu de la photo scannée" style="display: none;">
+                                <video id="mpScanVideo" autoplay playsinline style="display: none;"></video>
+                                <canvas id="mpScanCanvas" class="d-none"></canvas>
+                            </div>
+                            <div class="mp-scan-status-wrap">
+                                <div id="mpScanStatus" class="mp-scan-status">Choisissez une photo ou utilisez la webcam.</div>
+                                <div class="progress mp-scan-progress">
+                                    <div id="mpScanProgress" class="progress-bar" role="progressbar" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                            <h6 class="mb-0"><i class="fas fa-list mr-1"></i> Commandes détectées <span id="mpScanCount" class="badge badge-primary ml-1">0 ligne</span></h6>
+                            <label class="mb-0 mp-scan-label"><input type="checkbox" id="mpScanSelectAll" onchange="mpScanSelectAll(this.checked)"> Tout cocher</label>
+                        </div>
+                        <div class="table-responsive mp-scan-table-wrap">
+                            <table class="table table-sm table-bordered mp-scan-table">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th></th>
+                                        <th>Matricule</th>
+                                        <th>Nom</th>
+                                        <th>Téléphone</th>
+                                        <th>Quantité</th>
+                                        <th>Date commande</th>
+                                        <th>Service</th>
+                                        <th>Avance</th>
+                                        <th>Remise</th>
+                                        <th>Livraison</th>
+                                        <th>Statut</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mpScanRows"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-2">
+                            <button type="button" id="mpScanBrutToggleBtn" class="btn btn-link btn-sm p-0">Afficher le texte lu par l'OCR</button>
+                            <div id="mpScanBrutToggle" style="display: none;">
+                                <textarea id="mpScanTexteBrut" class="form-control form-control-sm mt-1" rows="4" readonly></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Annuler</button>
+                        <button type="button" id="mpScanValider" class="btn btn-success" onclick="mpValiderScan()" disabled>
+                            <i class="fas fa-check-double mr-1"></i> Valider 0 commande
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal login -->
     <div class="modal fade" id="loginModal" tabindex="-1" role="dialog" aria-labelledby="loginModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="loginModalLabel">Login</h5>
+                    <h5 class="modal-title" id="loginModalLabel"><i class="fas fa-user-shield text-primary mr-2"></i> Connexion</h5>
                 </div>
                 <div class="modal-body">
+                    <div class="mp-login-brand">
+                        <span class="header-logo"><img src="images/menageP.jpg" alt="Logo Menage Propre"></span>
+                        <div>
+                            <strong>Menage Propre</strong>
+                            <small>Accédez à votre espace de gestion.</small>
+                        </div>
+                    </div>
                     <form id="loginForm">
                         <div class="form-group hint--top hint--rounded"  aria-label="Veuillez saisir votre pseudo">
                             <input type="text" class="form-control" id="username" placeholder="Pseudo" autocomplete="off" required>
@@ -579,6 +801,9 @@ $mpSessionUser = mp_current_user();
     <script src="js/script.js"></script>
     <script src="js/import.js"></script>
     <script src="js/dashboard.js"></script>
+    <!-- OCR local : aucune photo n'est envoyée à un serveur externe -->
+    <script src="js/tesseract/tesseract.min.js"></script>
+    <script src="js/scan.js"></script>
     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
     <!-- <script src="js/chart.js"></script> -->
 </body>

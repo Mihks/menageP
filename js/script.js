@@ -1,3 +1,13 @@
+// Échappement des valeurs injectées dans du HTML.
+function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 // Classe Commande
 class Service {
     constructor(nom,prix,id) {
@@ -159,8 +169,8 @@ static updateListeService(filteredService = listServices) {
     filteredService.forEach((service, index) => {  // Parcourir chaque service dans la liste filtrée
         const row = document.createElement('tr');  // Créer une nouvelle ligne de tableau
         row.innerHTML = `
-            <td>${service.nom}</td>
-            <td>${service.prix}</td>
+            <td class="mp-client-name">${escapeHtml(service.nom)}</td>
+            <td class="mp-price">${escapeHtml(service.prix)}</td>
             <td>
                 <div class="mp-action-btns">
                     <button class="btn btn-warning btn-sm hint--left hint--warning hint--rounded"
@@ -456,19 +466,22 @@ class Commande {
         tabBody.innerHTML = '';
         filteredCommandes.forEach((commande, index) => {
             const row = document.createElement('tr');
+            const enCours = commande.statut === 'En cours';
+            const statutBadge = `<span class="mp-badge ${enCours ? 'is-warning' : 'is-success'}">${escapeHtml(commande.statut)}</span>`;
+            const livraisonBadge = commande.dateLivraison === null
+                ? '<span class="mp-badge is-muted">Non défini</span>'
+                : `<span class="mp-badge is-info">${escapeHtml(formatDate(new Date(commande.dateLivraison)))}</span>`;
             row.innerHTML = `
-            <td><small style="color:blue;">${commande.matricule}</small></td>
-            <td>${commande.nom}</td>
-            <td>${commande.telephone}</td>
-            <td>${commande.service}</td>
-            <td>${commande.quantite}</td>
-            <td class="hint--top hint--warning hint--rounded" aria-label="${commande.prix} Fcfa">${commande.prix}</td>
-            <td style="color: ${commande.statut === 'En cours' ? 'red' : 'green'}; font-weight: bolder;">${commande.statut}</td>
-            <td>${formatDate(new Date(commande.dateCmde))}</td>
-            <td>${commande.dateCmde}</td>
-            <td style="color: ${commande.dateLivraison === null ? 'red' : 'green'}; font-weight: bolder;">
-                ${commande.dateLivraison === null ? 'Non défini' : formatDate(new Date(commande.dateLivraison))}
-            </td>
+            <td><small class="mp-matricule">${escapeHtml(commande.matricule)}</small></td>
+            <td class="mp-client-name">${escapeHtml(commande.nom)}</td>
+            <td>${escapeHtml(commande.telephone)}</td>
+            <td>${escapeHtml(commande.service)}</td>
+            <td>${escapeHtml(commande.quantite)}</td>
+            <td class="mp-price hint--top hint--warning hint--rounded" aria-label="${escapeHtml(commande.prix)} Fcfa">${escapeHtml(commande.prix)}</td>
+            <td>${statutBadge}</td>
+            <td>${escapeHtml(formatDate(new Date(commande.dateCmde)))}</td>
+            <td>${escapeHtml(commande.dateCmde)}</td>
+            <td>${livraisonBadge}</td>
             <td>
                 <div class="mp-action-btns">
                     <button class="btn btn-info btn-sm hint--top hint--rounded" aria-label="Afficher la facture du ${commande.telephone}" onclick="showFactureModal(${index})">
@@ -591,11 +604,12 @@ let loaderTableFR = {
 
 // Fonctions utilitaires affiche notification
 const showNotification = (message, color) => {
-    notification.innerHTML = `<span style="background:white;border-radius:4px;padding:5px"><img src="images/notification.gif" style="height:25px;width:25px;border-radius:50%;"> ${message}</span>`;
-    notification.style.color = color;
-    notification.style.fontWeight = 'bolder';
-    setTimeout(() => notification.innerHTML = `<img src="images/lessive.gif"
-    width="34" height="34" style="border-radius:50%;">`, 5000);
+    const tone = color === 'red' ? 'is-error' : color === 'green' ? 'is-success' : 'is-info';
+    notification.innerHTML = `<span class="mp-toast ${tone}" role="status"><img src="images/notification.gif" alt=""> <span>${escapeHtml(message)}</span></span>`;
+    window.clearTimeout(showNotification.timer);
+    showNotification.timer = window.setTimeout(() => {
+        notification.innerHTML = `<span class="mp-notif-idle"><img src="images/lessive.gif" alt="" width="34" height="34"></span>`;
+    }, 5000);
 };
 
 const ajouterCommande = () => {
@@ -654,28 +668,46 @@ const checkUserSession = () => {
 
 const loadUser = ()=>{
     const compte = document.getElementById('compte');
-    compte.innerHTML ='';
-    compte.innerHTML=`<div class="mp-account-info">
-                            <h5 class="card-title" style="font-weight: bold; margin-bottom: 20px;">Mon Compte</h5>
-                            <p class="mb-1" style="font-weight: bold;">Pseudo :</p>
-                            <p class="mb-3" id="compteNomUser">${sessions.pseudo}</p>
+    if (!compte) {
+        return;
+    }
+    const pseudo = escapeHtml(sessions.pseudo);
+    const typeUser = escapeHtml(sessions.typeUser);
+    const isAdmin = sessions.typeUser === 'admin';
+    compte.innerHTML = `<div class="mp-account-info">
+                            <h5 class="mp-account-title"><i class="fas fa-user-circle"></i> Mon Compte</h5>
+                            <p class="mp-field-label">Pseudo</p>
+                            <p class="mp-field-value" id="compteNomUser">${pseudo}</p>
 
-                            <p class="mb-1" style="font-weight: bold;">Type de compte :</p>
-                            <p class="mb-3" id="compteTypeUser">${sessions.typeUser}</p>
+                            <p class="mp-field-label">Type de compte</p>
+                            <p class="mp-field-value" id="compteTypeUser"><span class="mp-badge ${isAdmin ? 'is-info' : 'is-muted'}">${typeUser}</span></p>
 
-                            <p class="mb-1" style="font-weight: bold;">Mot de passe :</p>
-                            <p class="mb-3">******</p>
+                            <p class="mp-field-label">Mot de passe</p>
+                            <p class="mp-field-value mp-password-dots">••••••••</p>
                         </div>
 
-                        <!-- Buttons -->
                         <div class="mp-account-actions">
-                            <button id="buttonEditUser" class="btn btn-outline-primary" style="border-radius: 25px;" aria-label="Editer les informations de ${sessions.pseudo}" onclick="showEditUserModal(${sessions.id})">
+                            ${isAdmin ? `
+                            <button id="buttonEditUser" class="btn btn-outline-primary btn-rounded" aria-label="Editer les informations de ${pseudo}" onclick="showEditUserModal(${Number(sessions.id)})">
                                 <i class="fas fa-edit"></i> Editer les informations
-                            </button>
-                            <button class="btn btn-danger" style="border-radius: 25px;" aria-label="Deconnexion" onclick="deconn()">
+                            </button>` : ''}
+                            <button class="btn btn-danger btn-rounded" aria-label="Deconnexion" onclick="deconn()">
                                 <i class="fas fa-sign-out-alt"></i> Déconnexion
                             </button>
-                        </div>`;
+                        </div>
+                        ${isAdmin ? `
+                        <div class="mp-users-admin">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                <h6 class="mp-users-title"><i class="fas fa-user-cog"></i> Utilisateurs</h6>
+                                <button type="button" class="btn btn-outline-success btn-sm" onclick="showAddUserModal()">
+                                    <i class="fas fa-user-plus"></i> Nouvel utilisateur
+                                </button>
+                            </div>
+                            <div id="usersList" class="mp-users-list"><small>Chargement des utilisateurs…</small></div>
+                        </div>` : ''}`;
+    if (isAdmin) {
+        loadUsers();
+    }
 };
 
 const loadCommandes = () => {
@@ -834,6 +866,160 @@ const confirmEditUser = () => {
     editerUser(index, nom, password);
 };
 
+const loadUsers = () => {
+    const container = document.getElementById('usersList');
+    if (!container) {
+        return;
+    }
+    fetch(`get_users.php`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                container.textContent = data.message || 'Impossible de charger les utilisateurs.';
+                return;
+            }
+            const users = data.users || [];
+            if (users.length === 0) {
+                container.textContent = 'Aucun utilisateur enregistré.';
+                return;
+            }
+            let html = '<div class="table-responsive"><table class="table table-sm table-striped mp-users-table">';
+            html += '<thead><tr><th>Pseudo</th><th>Type</th><th>Téléphone</th><th>Actions</th></tr></thead><tbody>';
+            users.forEach(user => {
+                const isSelf = Number(user.id) === Number(sessions.id);
+                const typeClass = user.typeUser === 'admin' ? 'is-info' : 'is-muted';
+                const action = isSelf
+                    ? '<span class="mp-badge is-muted">Vous</span>'
+                    : `<button type="button" class="btn btn-danger btn-sm" aria-label="Supprimer le compte de ${escapeHtml(user.pseudo)}" onclick="demanderSuppressionUser(${Number(user.id)}, this)"><i class="fas fa-trash"></i> Supprimer</button>`;
+                html += `<tr><td class="mp-client-name">${escapeHtml(user.pseudo)}</td><td><span class="mp-badge ${typeClass}">${escapeHtml(user.typeUser)}</span></td><td>${escapeHtml(user.tel || '—')}</td><td>${action}</td></tr>`;
+            });
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        })
+        .catch(() => {
+            container.textContent = 'Erreur lors du chargement des utilisateurs.';
+        });
+};
+
+const showAddUserModal = () => {
+    ['newUserPseudo', 'newUserPassword', 'newUserTel'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+    });
+    const typeField = document.getElementById('newUserType');
+    if (typeField) typeField.value = 'gerant';
+    $('#addUserModal').modal('show');
+};
+
+const confirmAddUser = () => {
+    ajouterUser(
+        document.getElementById('newUserPseudo').value,
+        document.getElementById('newUserPassword').value,
+        document.getElementById('newUserType').value,
+        document.getElementById('newUserTel').value
+    );
+};
+
+const ajouterUser = (pseudo, password, typeUser, tel) => {
+    pseudo = String(pseudo || '').trim();
+    password = String(password || '');
+    tel = String(tel || '').trim();
+
+    if (!pseudo || !password) {
+        showNotification('Renseignez le pseudo et le mot de passe.', 'red');
+        return;
+    }
+    if (pseudo.length < 5 || pseudo.length > 25) {
+        showNotification('Le pseudo doit contenir entre 5 et 25 caractères.', 'red');
+        return;
+    }
+    if (password.length < 8 || password.length > 72) {
+        showNotification('Le mot de passe doit contenir entre 8 et 72 caractères.', 'red');
+        return;
+    }
+    if (['admin', 'gerant'].indexOf(typeUser) === -1) {
+        showNotification('Type de compte invalide.', 'red');
+        return;
+    }
+
+    fetch(`addUser.php`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ pseudo: pseudo, password: password, typeUser: typeUser, tel: tel })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(data.message, 'green');
+            $('#addUserModal').modal('hide');
+            loadUsers();
+        } else {
+            showNotification(data.message, 'red');
+        }
+    })
+    .catch(() => {
+        showNotification('Une erreur est survenue lors de l’ajout de l’utilisateur.', 'red');
+    });
+};
+
+const demanderSuppressionUser = (userId, button) => {
+    userId = Number(userId);
+    if (!userId || userId === Number(sessions.id)) {
+        showNotification('Vous ne pouvez pas supprimer votre propre compte.', 'red');
+        return;
+    }
+    const row = button && button.closest ? button.closest('tr') : null;
+    const pseudo = row && row.cells && row.cells[0] ? row.cells[0].textContent.trim() : 'ce compte';
+    const idField = document.getElementById('deleteUserId');
+    const messageField = document.getElementById('deleteUserMessage');
+    if (!idField || !messageField) {
+        showNotification('Formulaire de confirmation indisponible.', 'red');
+        return;
+    }
+    idField.value = String(userId);
+    messageField.textContent = 'Voulez-vous vraiment supprimer le compte « ' + pseudo + ' » ?';
+    $('#deleteUserModal').modal('show');
+};
+
+// Conservé pour compatibilité : ouvre la confirmation au lieu de supprimer directement.
+const supprimerUser = (userId, button) => {
+    demanderSuppressionUser(userId, button);
+};
+
+const confirmerSuppressionUser = () => {
+    const idField = document.getElementById('deleteUserId');
+    const userId = idField ? Number(idField.value) : 0;
+    if (!userId || userId === Number(sessions.id)) {
+        $('#deleteUserModal').modal('hide');
+        showNotification('Vous ne pouvez pas supprimer votre propre compte.', 'red');
+        return;
+    }
+    const confirmButton = document.getElementById('deleteUserConfirmBtn');
+    if (confirmButton) confirmButton.disabled = true;
+    $('#deleteUserModal').modal('hide');
+    fetch(`deleteUser.php`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ user_id: userId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showNotification(data.message || (data.success ? 'Utilisateur supprimé.' : 'Suppression impossible.'), data.success ? 'green' : 'red');
+        loadUsers();
+    })
+    .catch(() => {
+        showNotification('Une erreur est survenue lors de la suppression de l’utilisateur.', 'red');
+    })
+    .finally(() => {
+        if (confirmButton) confirmButton.disabled = false;
+        if (idField) idField.value = '';
+    });
+};
+
 
 const showStatutModal = (index) => {
     const commande = listCommandes[index];
@@ -914,7 +1100,7 @@ const isValidSenegalPhoneNumber = (number) => {
 
 const editerUser = (userId,userName,userPassword) => {
     userName = userName.trim();
-    userPassword = userPassword.trim();
+    userPassword = String(userPassword || '');
     if (userId && userName && userPassword) {
 
         if (userId != sessions.id) {
@@ -927,8 +1113,8 @@ const editerUser = (userId,userName,userPassword) => {
             return;
         }
 
-        if (userPassword.length < 8 || userPassword.length > 25) {
-            showNotification('Le mot de passe doit être compris entre 8 et 25 caractères.','red');
+        if (userPassword.length < 8 || userPassword.length > 72) {
+            showNotification('Le mot de passe doit être compris entre 8 et 72 caractères.','red');
             return;
         }
 
