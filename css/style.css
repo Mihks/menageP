@@ -1725,3 +1725,84 @@ footer a:hover {
         max-height: 110px;
     }
 }
+
+/* ---------- Administration : sauvegarde et audit ---------- */
+
+.mp-admin-help {
+    color: var(--mp-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.mp-admin-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mp-admin-list {
+    min-height: 42px;
+    padding: 6px 2px;
+    color: var(--mp-muted);
+}
+
+.mp-admin-empty {
+    padding: 18px;
+    border: 1px dashed var(--mp-border);
+    border-radius: 10px;
+    background: #fbfdff;
+    text-align: center;
+}
+
+.mp-admin-table thead th {
+    white-space: nowrap;
+}
+
+.mp-admin-table code {
+    color: var(--mp-primary-700);
+    font-size: 11px;
+    word-break: break-all;
+}
+
+.mp-admin-row-actions {
+    display: flex;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.mp-audit-wrap {
+    max-height: 52vh;
+    overflow: auto;
+    border: 1px solid var(--mp-border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.mp-audit-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
+}
+
+.mp-audit-filters .form-group {
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .mp-admin-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .mp-admin-actions .btn,
+    .mp-admin-actions label {
+        width: 100%;
+        text-align: center;
+    }
+
+    .mp-audit-filters .form-group {
+        margin-bottom: 8px;
+    }
+}

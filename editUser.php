@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_admin();
 mp_require_csrf();
 
@@ -39,6 +40,11 @@ try {
     if ((string)$data['id'] === (string)$_SESSION['user_id']) {
         $_SESSION['pseudo'] = $pseudo;
     }
+
+    mp_audit($pdo, 'update', 'utilisateur', (string)$data['id'], [
+        'pseudo' => $pseudo,
+        'password_changed' => true,
+    ]);
 
     mp_json(['success' => true, 'session' => mp_current_user(), 'message' => 'Utilisateur mis à jour avec succès.']);
 } catch (Throwable $e) {

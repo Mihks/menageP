@@ -2,6 +2,7 @@
 /** Suppression d'un compte — réservée aux administrateurs, jamais le compte courant. */
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 
 $admin = mp_require_admin();
 mp_require_csrf();
@@ -25,6 +26,7 @@ try {
     if ($stmt->rowCount() === 0) {
         mp_fail('Utilisateur introuvable.', 404);
     }
+    mp_audit($pdo, 'delete', 'utilisateur', (string)$userId, ['protected_self' => false]);
     mp_json([
         'success' => true,
         'message' => 'Utilisateur supprimé avec succès.',

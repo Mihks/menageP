@@ -9,6 +9,7 @@
  */
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_login();
 
 if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -229,6 +230,12 @@ function commitPreviews(PDO $pdo): array
         $pdo->rollBack();
         return ['success' => false, 'message' => 'Enregistrement annulé : ' . $e->getMessage()];
     }
+
+    mp_audit($pdo, 'import_commit', 'import', null, [
+        'files' => count($results),
+        'inserted' => array_sum(array_column($results, 'inserted')),
+        'batch_ids' => array_column($results, 'batch_id'),
+    ]);
 
     return [
         'success' => true,

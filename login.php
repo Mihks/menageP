@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 
 mp_require_csrf();
 
@@ -25,8 +26,9 @@ if ($username === '' || $password === '') {
  * Note : htmlspecialchars() n'est volontairement pas appliqué au mot de passe,
  * sinon les caractères &, < ou > seraient modifiés avant password_verify().
  */
-function login_failed(): void
+function login_failed(PDO $pdo, string $username): void
 {
+    mp_audit($pdo, 'login_failed', 'securite', null, ['pseudo' => $username]);
     $_SESSION['login_attempts'] = (int)($_SESSION['login_attempts'] ?? 0) + 1;
     $_SESSION['login_last_attempt'] = time();
     if ($_SESSION['login_attempts'] >= 5) {
@@ -44,7 +46,7 @@ try {
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$user || !password_verify($password, $user['password'])) {
-        login_failed();
+        login_failed($pdo, $username);
     }
 
     session_regenerate_id(true);
@@ -52,6 +54,8 @@ try {
     $_SESSION['pseudo'] = $user['pseudo'];
     $_SESSION['typeUser'] = $user['typeUser'];
     unset($_SESSION['login_attempts'], $_SESSION['login_last_attempt'], $_SESSION['login_locked_until']);
+
+    mp_audit($pdo, 'login', 'securite', (string)$user['id'], ['pseudo' => $user['pseudo']]);
 
     mp_json([
         'success' => true,

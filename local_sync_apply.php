@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_sync_or_admin();
 
 $data = json_decode(file_get_contents('php://input'), true);
@@ -75,6 +76,7 @@ try {
     }
 
     $pdo->commit();
+    mp_audit($pdo, 'sync_apply', 'synchronisation', null, ['counts' => $counts]);
     mp_json(['success' => true, 'counts' => $counts]);
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {

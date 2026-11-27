@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_admin();
 mp_require_csrf();
 
@@ -36,6 +37,8 @@ try {
     if ($stmt->rowCount() === 0) {
         mp_fail('Aucune modification effectuée ou service introuvable.', 404);
     }
+
+    mp_audit($pdo, 'update', 'service', (string)$data['id'], ['nom' => $nom, 'prix' => $prix]);
 
     mp_json(['success' => true, 'message' => 'Service mis à jour et marqué pour synchronisation.']);
 } catch (Throwable $e) {

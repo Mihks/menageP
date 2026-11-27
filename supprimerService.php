@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_admin();
 
 if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -24,6 +25,8 @@ try {
     if ($stmt->rowCount() === 0) {
         mp_fail('Service introuvable ou déjà supprimé.', 404);
     }
+
+    mp_audit($pdo, 'delete', 'service', $id, ['mode' => 'suppression logique']);
 
     mp_json(['success' => true, 'message' => 'Le service a été supprimé avec succès.']);
 } catch (Throwable $e) {

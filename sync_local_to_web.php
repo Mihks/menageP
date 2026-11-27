@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 require_once __DIR__ . '/config_sync.php';
 mp_require_admin();
 mp_require_csrf();
@@ -127,6 +128,7 @@ try {
     }
 
     updateLastSync($pdo);
+    mp_audit($pdo, 'sync', 'synchronisation', null, ['results' => $results]);
 
     mp_json([
         'success' => true,

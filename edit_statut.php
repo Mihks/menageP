@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_login();
 mp_require_csrf();
 
@@ -33,6 +34,11 @@ try {
     if ($stmt->rowCount() === 0) {
         mp_fail('Aucune modification effectuée ou commande introuvable.', 404);
     }
+
+    mp_audit($pdo, 'status_change', 'commande', (string)$data['id'], [
+        'statut' => $data['statut'],
+        'date_livraison' => $date,
+    ]);
 
     mp_json(['success' => true, 'message' => 'Statut de la commande mis à jour avec succès.']);
 } catch (Throwable $e) {

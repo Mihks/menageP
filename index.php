@@ -49,6 +49,9 @@ $mpSessionUser = mp_current_user();
                     <li class="nav-item">
                         <a class="nav-link" id="chiffres-tab" data-toggle="tab" href="#chiffres" role="tab" aria-controls="chiffres" aria-selected="false"><i class="fas fa-chart-bar mr-1"></i> Tableau de bord</a>
                     </li>
+                    <li class="nav-item" id="mpAdminTabItem" style="display: none;">
+                        <a class="nav-link" id="mpAdminTab" data-toggle="tab" href="#mpAdmin" role="tab" aria-controls="mpAdmin" aria-selected="false"><i class="fas fa-shield-alt mr-1"></i> Administration</a>
+                    </li>
                 </ul>
             </div>
             <div class="card-body">
@@ -127,6 +130,88 @@ $mpSessionUser = mp_current_user();
 
                         <!-- Nouveau tableau de bord autonome -->
                         <div id="dashboardNew"></div>
+                </div>
+
+                <!-- Administration : sauvegarde et journal d'audit (admin uniquement) -->
+                <div class="tab-pane fade" id="mpAdmin" role="tabpanel" aria-labelledby="mpAdminTab">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-database text-primary mr-2"></i> Sauvegarde de la base</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mp-admin-help">
+                                Créez une copie de la base SQLite ou restaurez une sauvegarde. La restauration remplace
+                                la base actuelle ; une copie de sécurité est créée automatiquement avant l’opération.
+                            </p>
+                            <div class="mp-admin-actions mb-3">
+                                <button type="button" class="btn btn-primary" onclick="mpBackupCreate()">
+                                    <i class="fas fa-save mr-1"></i> Créer une sauvegarde
+                                </button>
+                                <label class="btn btn-outline-primary mb-0" for="mpBackupFileInput">
+                                    <i class="fas fa-upload mr-1"></i> Restaurer depuis un fichier
+                                </label>
+                                <input type="file" id="mpBackupFileInput" accept=".sqlite,.sqlite3,.db,.bak" class="d-none" onchange="mpBackupUpload(this)">
+                                <button type="button" class="btn btn-outline-secondary" onclick="mpBackupList()">
+                                    <i class="fas fa-sync-alt mr-1"></i> Actualiser
+                                </button>
+                            </div>
+                            <div id="mpBackupList" class="mp-admin-list"><small>Chargement des sauvegardes…</small></div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-history text-primary mr-2"></i> Journal d’audit</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-row mp-audit-filters mb-3">
+                                <div class="form-group col-md-3 mb-1">
+                                    <label class="mp-scan-label" for="mpAuditAction">Action</label>
+                                    <select id="mpAuditAction" class="form-control form-control-sm">
+                                        <option value="">Toutes</option>
+                                        <option value="create">Création</option>
+                                        <option value="create_batch">Création groupée</option>
+                                        <option value="update">Modification</option>
+                                        <option value="status_change">Changement de statut</option>
+                                        <option value="delete">Suppression</option>
+                                        <option value="login">Connexion</option>
+                                        <option value="login_failed">Échec connexion</option>
+                                        <option value="logout">Déconnexion</option>
+                                        <option value="import_commit">Import</option>
+                                        <option value="sync">Synchronisation</option>
+                                        <option value="sync_apply">Sync reçue</option>
+                                        <option value="backup_create">Sauvegarde créée</option>
+                                        <option value="backup_download">Sauvegarde téléchargée</option>
+                                        <option value="backup_delete">Sauvegarde supprimée</option>
+                                        <option value="backup_prune">Rétention appliquée</option>
+                                        <option value="backup_restore">Restauration</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-4 mb-1">
+                                    <label class="mp-scan-label" for="mpAuditSearch">Recherche</label>
+                                    <input id="mpAuditSearch" type="search" class="form-control form-control-sm" placeholder="Utilisateur, module, référence…">
+                                </div>
+                                <div class="form-group col-md-2 mb-1">
+                                    <label class="mp-scan-label" for="mpAuditLimit">Lignes</label>
+                                    <select id="mpAuditLimit" class="form-control form-control-sm">
+                                        <option value="50">50</option>
+                                        <option value="100" selected>100</option>
+                                        <option value="250">250</option>
+                                        <option value="500">500</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-3 mb-1 d-flex align-items-end">
+                                    <button type="button" class="btn btn-primary btn-sm mr-1" onclick="mpAuditLoad()">
+                                        <i class="fas fa-filter mr-1"></i> Filtrer
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="mpAuditExport()">
+                                        <i class="fas fa-file-csv mr-1"></i> CSV
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="mpAuditList" class="mp-admin-list"><small>Chargement du journal…</small></div>
+                        </div>
+                    </div>
                 </div>
                 </div>
             </div>
@@ -731,6 +816,25 @@ $mpSessionUser = mp_current_user();
             </div>
         </div>
 
+        <!-- Confirmation générique (sauvegarde / restauration) -->
+        <div class="modal fade" id="mpConfirmModal" tabindex="-1" role="dialog" aria-labelledby="mpConfirmLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="mpConfirmLabel"><i class="fas fa-question-circle text-warning mr-2"></i> Confirmation</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Fermer"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="mpConfirmMessage" class="mb-0"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                        <button type="button" id="mpConfirmOkBtn" class="btn btn-danger">Confirmer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal login -->
     <div class="modal fade" id="loginModal" tabindex="-1" role="dialog" aria-labelledby="loginModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
         <div class="modal-dialog" role="document">
@@ -804,6 +908,7 @@ $mpSessionUser = mp_current_user();
     <!-- OCR local : aucune photo n'est envoyée à un serveur externe -->
     <script src="js/tesseract/tesseract.min.js"></script>
     <script src="js/scan.js"></script>
+    <script src="js/admin.js"></script>
     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
     <!-- <script src="js/chart.js"></script> -->
 </body>

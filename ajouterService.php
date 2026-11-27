@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_admin();
 mp_require_csrf();
 
@@ -25,6 +26,8 @@ try {
 
     $stmt = $pdo->prepare("INSERT INTO service (nom_service, prix_service, sync_status) VALUES (?, ?, 'pending_local')");
     $stmt->execute([$nom, $prix]);
+
+    mp_audit($pdo, 'create', 'service', (string)$pdo->lastInsertId(), ['nom' => $nom, 'prix' => $prix]);
 
     mp_json(['success' => true, 'message' => 'Le service a été ajouté avec succès.']);
 } catch (Throwable $e) {

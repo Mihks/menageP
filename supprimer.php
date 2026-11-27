@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_login();
 
 if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -24,6 +25,8 @@ try {
     if ($stmt->rowCount() === 0) {
         mp_fail('Commande introuvable ou déjà supprimée.', 404);
     }
+
+    mp_audit($pdo, 'delete', 'commande', $id, ['mode' => 'suppression logique']);
 
     mp_json(['success' => true, 'message' => 'Commande supprimée (suppression logique).']);
 } catch (Throwable $e) {

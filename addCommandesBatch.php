@@ -5,6 +5,7 @@
  */
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_login();
 mp_require_csrf();
 
@@ -173,6 +174,12 @@ try {
         $ids[] = $id;
         $matricules[] = $matricule;
     }
+
+    mp_audit($pdo, 'create_batch', 'commande', null, [
+        'count' => count($ids),
+        'matricules' => $matricules,
+        'source' => 'scan_ocr',
+    ]);
 
     $pdo->commit();
     $count = count($ids);

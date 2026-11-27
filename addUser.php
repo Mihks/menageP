@@ -2,6 +2,7 @@
 /** Création d'un nouveau compte — réservé aux administrateurs. */
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_admin();
 mp_require_csrf();
 
@@ -36,6 +37,11 @@ try {
 
     $stmt = $pdo->prepare('INSERT INTO admins (pseudo, tel, password, typeUser) VALUES (?, ?, ?, ?)');
     $stmt->execute([$pseudo, $tel, password_hash($password, PASSWORD_DEFAULT), $typeUser]);
+
+    mp_audit($pdo, 'create', 'utilisateur', (string)$pdo->lastInsertId(), [
+        'pseudo' => $pseudo,
+        'typeUser' => $typeUser,
+    ]);
 
     mp_json([
         'success' => true,

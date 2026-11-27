@@ -7,3 +7,4 @@ archives/
 .vscode/
 database/*.db.TXT
 database/*.sqbpro
+backups/

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
+require_once __DIR__ . '/includes/audit.php';
 mp_require_login();
 mp_require_csrf();
 
@@ -77,6 +78,7 @@ try {
     }
 
     $commandeId = uuidv4();
+    $matricule = get_matricule($pdo, $nom, $dateCmde);
     $stmt = $pdo->prepare("
         INSERT INTO commande (
             id, nom_client, tel_client, quantite, id_service, prix,
@@ -85,8 +87,16 @@ try {
     ");
     $stmt->execute([
         $commandeId, $nom, $telephone, $quantite, $idService,
-        $prix * $quantite, get_matricule($pdo, $nom, $dateCmde),
+        $prix * $quantite, $matricule,
         $avance, $remise, $dateCmde, $dateLivraison, $statut,
+    ]);
+
+    mp_audit($pdo, 'create', 'commande', $commandeId, [
+        'matricule' => $matricule,
+        'nom' => $nom,
+        'telephone' => $telephone,
+        'quantite' => $quantite,
+        'date_cmde' => $dateCmde,
     ]);
 
     mp_json(['success' => true, 'message' => 'Commande ajoutée et marquée pour synchronisation.']);
