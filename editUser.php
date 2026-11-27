@@ -2,7 +2,7 @@
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
 require_once __DIR__ . '/includes/audit.php';
-mp_require_admin();
+$currentUser = mp_require_login();
 mp_require_csrf();
 
 $data = json_decode(file_get_contents('php://input'), true);
@@ -14,9 +14,15 @@ if (!isset($data['id'], $data['pseudo'], $data['password'], $data['password_conf
     mp_fail('Données manquantes.');
 }
 
+$targetId = (string)$data['id'];
 $pseudo = mp_text($data['pseudo']);
 $password = (string)$data['password'];
 $passwordConfirm = (string)$data['password_confirmation'];
+
+// Un utilisateur peut modifier son propre compte ; un admin peut modifier n'importe quel compte.
+if ($targetId !== (string)$currentUser['id'] && $currentUser['typeUser'] !== 'admin') {
+    mp_fail('Vous ne pouvez modifier que votre propre compte.', 403);
+}
 
 if (mb_strlen($pseudo) < 5 || mb_strlen($pseudo) > 25) {
     mp_fail('Le pseudo doit contenir entre 5 et 25 caractères.');
@@ -33,7 +39,7 @@ try {
     $stmt->execute([
         $pseudo,
         password_hash($password, PASSWORD_DEFAULT),
-        (string)$data['id'],
+        $targetId,
     ]);
 
     if ($stmt->rowCount() === 0) {
@@ -41,11 +47,11 @@ try {
     }
 
     // Le pseudo affiché côté client est mis à jour sans renvoyer le mot de passe.
-    if ((string)$data['id'] === (string)$_SESSION['user_id']) {
+    if ($targetId === (string)$_SESSION['user_id']) {
         $_SESSION['pseudo'] = $pseudo;
     }
 
-    mp_audit($pdo, 'update', 'utilisateur', (string)$data['id'], [
+    mp_audit($pdo, 'update', 'utilisateur', $targetId, [
         'pseudo' => $pseudo,
         'password_changed' => true,
     ]);

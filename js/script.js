@@ -688,10 +688,9 @@ const loadUser = ()=>{
                         </div>
 
                         <div class="mp-account-actions">
-                            ${isAdmin ? `
                             <button id="buttonEditUser" class="btn btn-outline-primary btn-rounded" aria-label="Editer les informations de ${pseudo}" onclick="showEditUserModal(${Number(sessions.id)})">
                                 <i class="fas fa-edit"></i> Editer les informations
-                            </button>` : ''}
+                            </button>
                             <button class="btn btn-danger btn-rounded" aria-label="Deconnexion" onclick="deconn()">
                                 <i class="fas fa-sign-out-alt"></i> Déconnexion
                             </button>
