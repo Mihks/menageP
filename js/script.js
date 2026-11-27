@@ -1358,7 +1358,8 @@ const afficherChiffresVentesMensuel = (date) => {
 
 const loginForm = () => {
     let username = $("#username").val().trim();
-    let password = $("#password").val().trim();
+    // Le mot de passe est transmis tel quel : un espace initial/final fait partie du secret.
+    let password = $("#password").val();
 
     // Vérification des champs de formulaire
     if (username && password) {
@@ -1370,8 +1371,8 @@ const loginForm = () => {
         }
 
         // Validation du mot de passe
-        if (password.length < 8 || password.length > 25) {
-            $("#loginMessage").html(`Le mot de passe doit être compris entre 8 et 25 caractères.`);
+        if (password.length < 8 || password.length > 72) {
+            $("#loginMessage").html(`Le mot de passe doit être compris entre 8 et 72 caractères.`);
             return;
         }
 
