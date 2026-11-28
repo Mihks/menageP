@@ -37,6 +37,9 @@ function mp_asset(string $path): string
                     <span class="app-subtitle"><i class="fas fa-magic"></i> Votre espace de gestion quotidienne</span>
                 </span>
             </div>
+            <button type="button" id="mpReloadBtn" class="mp-reload-btn" title="Recharger l'application" aria-label="Recharger l'application">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i><span class="mp-reload-label">Recharger</span>
+            </button>
             <div id="notif" role="alert"></div>
         </div>
     </header>

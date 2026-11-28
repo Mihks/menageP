@@ -924,6 +924,53 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
 }
 
+.mp-reload-btn {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, .38);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+}
+
+.mp-reload-btn:hover,
+.mp-reload-btn:focus {
+    background: rgba(255, 255, 255, .26);
+    outline: none;
+}
+
+.mp-reload-btn:active {
+    transform: scale(.97);
+}
+
+.mp-reload-btn:disabled {
+    opacity: .7;
+    cursor: wait;
+}
+
+.mp-reload-btn i {
+    font-size: 12px;
+}
+
+.mp-reload-btn.is-loading i {
+    animation: mpSpin .8s linear infinite;
+}
+
+@keyframes mpSpin {
+    to { transform: rotate(360deg); }
+}
+
 .app-title {
     font-size: clamp(.95rem, 2vw, 1.25rem);
     font-weight: 700;
@@ -1459,6 +1506,16 @@ footer a:hover {
     .app-header .header-logo img {
         width: 28px;
         height: 28px;
+    }
+
+    .mp-reload-btn {
+        top: 6px;
+        right: 10px;
+        padding: 6px;
+    }
+
+    .mp-reload-label {
+        display: none;
     }
 
     .app-title {

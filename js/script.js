@@ -1546,6 +1546,18 @@ const numberFormatShort = (n, precision = 1) => {
 
 // Initialisation
 $(document).ready(function () {
+    // Rechargement manuel de l'application (utile après une mise à jour des fichiers).
+    $('#mpReloadBtn').on('click', function () {
+        if (this.disabled) {
+            return;
+        }
+        this.disabled = true;
+        this.classList.add('is-loading');
+        var target = new URL(window.location.href);
+        target.searchParams.set('_mp_reload', String(Date.now()));
+        window.location.href = target.toString();
+    });
+
     //initialisation
     showNotification(`Chargement...`,'green');
     loadFromLocalStorage();
