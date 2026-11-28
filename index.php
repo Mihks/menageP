@@ -54,7 +54,7 @@ function mp_asset(string $path): string
                     <li class="nav-item">
                         <a class="nav-link" id="infosCompte-tab" data-toggle="tab" href="#infosCompte" role="tab" aria-controls="infosCompte" aria-selected="false"><i class="fas fa-user-cog mr-1"></i> Infos utilisateur</a>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item" id="mpDashboardTabItem" style="display: none;">
                         <a class="nav-link" id="chiffres-tab" data-toggle="tab" href="#chiffres" role="tab" aria-controls="chiffres" aria-selected="false"><i class="fas fa-chart-bar mr-1"></i> Tableau de bord</a>
                     </li>
                     <li class="nav-item" id="mpAdminTabItem" style="display: none;">

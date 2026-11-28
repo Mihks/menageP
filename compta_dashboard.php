@@ -5,7 +5,7 @@
  */
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
-mp_require_login();
+mp_require_admin();
 
 $date = $_GET['date'] ?? date('Y-m-d');
 if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {

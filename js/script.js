@@ -1185,6 +1185,10 @@ const editerUser = (userId, userName, userPassword, userPasswordConfirm) => {
 };
 
 const afficherChiffresVentes = (date) => {
+    if (!sessions || sessions.typeUser !== 'admin') {
+        $("#chiffresVentes").html('');
+        return;
+    }
     $.ajax({
         url: `chiffres.php`,
         method: 'GET',

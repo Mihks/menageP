@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 require_once __DIR__ . '/database/database.php';
-mp_require_login();
+mp_require_admin();
 
 set_exception_handler(function (Throwable $e) {
     mp_fail(mp_safe_exception($e, 'le calcul total'), 500, $e->getMessage());

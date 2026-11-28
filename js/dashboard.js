@@ -14,6 +14,10 @@
         limit: 30
     };
 
+    function isAdmin() {
+        return !!(window.MP_SESSION && window.MP_SESSION.typeUser === 'admin');
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var host = document.getElementById('dashboardNew');
         if (!host) {
@@ -34,23 +38,25 @@
             if (!hasJqueryUi) {
                 picker.type = 'date';
             }
-            picker.addEventListener('change', load);
+            picker.addEventListener('change', function () {
+                if (isAdmin()) load();
+            });
         }
 
         var tabLink = document.getElementById('chiffres-tab');
         if (tabLink) {
             tabLink.addEventListener('click', function () {
-                window.setTimeout(load, 0);
+                if (isAdmin()) window.setTimeout(load, 0);
             });
         }
 
         renderShell(host);
-        if (window.MP_SESSION && window.MP_SESSION.id) {
+        if (isAdmin()) {
             load();
         }
         // Recharge le tableau de bord dès que la session change (connexion / déconnexion).
         window.addEventListener('mp:session', function () {
-            if (window.MP_SESSION && window.MP_SESSION.id) {
+            if (isAdmin()) {
                 load();
             }
         });
@@ -148,7 +154,8 @@
             html += '<button type="button" class="dash-period' + (active ? ' is-active' : '') + '" data-period="' + item[0] + '">' + item[1] + '</button>';
         });
         html += '</div></div>';
-        html += '<div id="dashContent" class="mp-dash-content">Chargement des chiffres…</div>';
+        html += '<div id="dashContent" class="mp-dash-content">' +
+            (isAdmin() ? 'Chargement des chiffres…' : 'Réservé aux administrateurs.') + '</div>';
         html += '</div>';
 
         host.innerHTML = html;
@@ -173,7 +180,7 @@
 
     function load() {
         var content = document.getElementById('dashContent');
-        if (!content) {
+        if (!content || !isAdmin()) {
             return;
         }
         var picker = document.getElementById('datePicker');

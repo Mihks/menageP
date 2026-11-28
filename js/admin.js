@@ -55,6 +55,12 @@
     }
 
     function init() {
+        // Tableau de bord et administration : admin uniquement.
+        var dashItem = document.getElementById('mpDashboardTabItem');
+        if (dashItem) {
+            dashItem.style.display = isAdmin() ? '' : 'none';
+        }
+
         var item = document.getElementById('mpAdminTabItem');
         if (!item) return;
 
