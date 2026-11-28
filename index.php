@@ -1,6 +1,14 @@
 <?php
 require_once __DIR__ . '/includes/app_session.php';
 $mpSessionUser = mp_current_user();
+
+/** Versionne les fichiers locaux pour éviter que PHPDesktop ne serve une ancienne copie en cache. */
+function mp_asset(string $path): string
+{
+    $file = __DIR__ . '/' . $path;
+    $version = is_file($file) ? (string)filemtime($file) : '0';
+    return $path . '?v=' . $version;
+}
 ?>
 
 <!DOCTYPE html>
@@ -9,13 +17,13 @@ $mpSessionUser = mp_current_user();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?php echo mp_asset('css/bootstrap.min.css'); ?>" rel="stylesheet">
 <!-- DataTables CSS -->
-	<link rel="stylesheet" type="text/css" href="css/jquery.dataTables.css">
-    <link rel="stylesheet" href="css/hint.min.css">
-    <link rel="stylesheet" href="css/all.css">
-    <link rel="stylesheet" href="css/jquery-ui.css">
-    <link rel="stylesheet" href="css/style.css">
+	<link rel="stylesheet" type="text/css" href="<?php echo mp_asset('css/jquery.dataTables.css'); ?>">
+    <link rel="stylesheet" href="<?php echo mp_asset('css/hint.min.css'); ?>">
+    <link rel="stylesheet" href="<?php echo mp_asset('css/all.css'); ?>">
+    <link rel="stylesheet" href="<?php echo mp_asset('css/jquery-ui.css'); ?>">
+    <link rel="stylesheet" href="<?php echo mp_asset('css/style.css'); ?>">
     <title>Gestion de pressing</title>
 </head>
 
@@ -878,26 +886,27 @@ $mpSessionUser = mp_current_user();
     <!-- Fenêtre d'import de fichiers (partagée avec indexs.php) -->
     <?php include __DIR__ . '/includes/import_ui.php'; ?>
 
-    <script src="js/jquery-3.5.1.min.js"></script>
+    <script src="<?php echo mp_asset('js/jquery-3.5.1.min.js'); ?>"></script>
     <!-- Inclure jQuery UI -->
-    <script src="js/jquery-ui.min.js"></script>
-    <script src="js/bootstrap.min.js"></script>
-    <script src="js/popper.min.js"></script>
-    <script src="js/moment.min.js"></script>
+    <script src="<?php echo mp_asset('js/jquery-ui.min.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/bootstrap.min.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/popper.min.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/moment.min.js'); ?>"></script>
 
 	<!-- DataTables JS -->
-    <script type="text/javascript" charset="utf8" src="js/jquery.dataTables.js"></script>
+    <script type="text/javascript" charset="utf8" src="<?php echo mp_asset('js/jquery.dataTables.js'); ?>"></script>
     <script>
         // Session serveur (sans mot de passe) et jeton CSRF pour tous les appels AJAX.
         window.MP_SESSION = <?php echo json_encode($mpSessionUser, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         window.MP_CSRF = <?php echo json_encode(mp_csrf_token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
         (function () {
-            var token = window.MP_CSRF || '';
             var nativeFetch = window.fetch;
             if (typeof nativeFetch === 'function') {
                 window.fetch = function (input, init) {
                     init = init || {};
+                    // On relit le jeton à chaque appel : il peut être renouvelé après la connexion.
+                    var token = window.MP_CSRF || '';
                     var headers = new Headers(init.headers || (input && input.headers) || {});
                     if (token && !headers.has('X-CSRF-Token')) {
                         headers.set('X-CSRF-Token', token);
@@ -906,17 +915,17 @@ $mpSessionUser = mp_current_user();
                 };
             }
             if (window.jQuery && window.jQuery.ajaxSetup) {
-                window.jQuery.ajaxSetup({ headers: { 'X-CSRF-Token': token } });
+                window.jQuery.ajaxSetup({ headers: { 'X-CSRF-Token': window.MP_CSRF || '' } });
             }
         }());
     </script>
-    <script src="js/script.js"></script>
-    <script src="js/import.js"></script>
-    <script src="js/dashboard.js"></script>
+    <script src="<?php echo mp_asset('js/script.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/import.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/dashboard.js'); ?>"></script>
     <!-- OCR local : aucune photo n'est envoyée à un serveur externe -->
-    <script src="js/tesseract/tesseract.min.js"></script>
-    <script src="js/scan.js"></script>
-    <script src="js/admin.js"></script>
+    <script src="<?php echo mp_asset('js/tesseract/tesseract.min.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/scan.js'); ?>"></script>
+    <script src="<?php echo mp_asset('js/admin.js'); ?>"></script>
     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
     <!-- <script src="js/chart.js"></script> -->
 </body>

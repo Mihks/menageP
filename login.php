@@ -60,6 +60,7 @@ try {
     mp_json([
         'success' => true,
         'session' => mp_current_user(),
+        'csrf' => mp_csrf_token(),
         'message' => 'Connexion réussie.',
     ]);
 } catch (Throwable $e) {

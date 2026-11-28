@@ -551,6 +551,7 @@ let listCommandes = [];
 let listServices = [];
 let sessions = {};
 let adminUsers = [];
+let loginRetry = false;
 const notification = document.getElementById('notif');
 const tabBody = document.querySelector('.myTbody');
 const tbodyService = document.querySelector('.TbodyS');
@@ -1384,68 +1385,89 @@ const loginForm = () => {
     // Le mot de passe est transmis tel quel : un espace initial/final fait partie du secret.
     let password = $("#password").val();
 
-    // Vérification des champs de formulaire
-    if (username && password) {
-        
-        // Validation du pseudo
-        if (username.length < 5 || username.length > 25) {
-            $("#loginMessage").html(`Le pseudo doit être compris entre 5 et 25 caractères.`);
-            return;
-        }
+    if (!username || !password) {
+        $("#loginMessage").text('Veuillez remplir tous les champs.');
+        return;
+    }
+    if (username.length < 5 || username.length > 25) {
+        $("#loginMessage").text('Le pseudo doit être compris entre 5 et 25 caractères.');
+        return;
+    }
+    if (password.length < 8 || password.length > 72) {
+        $("#loginMessage").text('Le mot de passe doit être compris entre 8 et 72 caractères.');
+        return;
+    }
 
-        // Validation du mot de passe
-        if (password.length < 8 || password.length > 72) {
-            $("#loginMessage").html(`Le mot de passe doit être compris entre 8 et 72 caractères.`);
-            return;
-        }
-
-        // Exécution de la requête AJAX
+    const sendLogin = () => {
         $.ajax({
-            url: `login.php`,
+            url: 'login.php',
             method: 'POST',
             data: { username: username, password: password },
             dataType: 'json',
             success: function(response) {
+                loginRetry = false;
                 if (response.success) {
+                    // Le jeton peut avoir été renouvelé avec la session : on le synchronise partout.
+                    if (response.csrf) {
+                        window.MP_CSRF = response.csrf;
+                        $.ajaxSetup({ headers: { 'X-CSRF-Token': response.csrf } });
+                    }
                     $("#loginModal").modal('hide');
                     sessions = {
                         pseudo: response.session.pseudo,
                         id: response.session.id,
                         typeUser: response.session.typeUser
-                    }
+                    };
                     window.MP_SESSION = {
                         pseudo: response.session.pseudo,
                         id: response.session.id,
                         typeUser: response.session.typeUser
                     };
-                    if(response.session.id){
+                    if (response.session.id) {
                         loadUser();
                         loadService();
-                        if (response.session.typeUser  == "admin") {
+                        if (response.session.typeUser == "admin") {
                             Service.updateTabService();
                         }
                         loadCommandes();
                         afficherChiffresVentes($('#datePicker').val());
                         afficherChiffresVentesMensuel($('#datePicker').val());
-                        showNotification(`${response.message}`,'green');
+                        showNotification(`${response.message}`, 'green');
                         saveToLocalStorage();
                         window.dispatchEvent(new Event('mp:session'));
                     }
-                }else{
-                    $("#loginMessage").html(`${response.message}`);
+                } else {
+                    $("#loginMessage").text(response.message || 'Connexion impossible.');
                     $("#loginModal").modal('show');
                 }
-                
             },
             error: function(e) {
-                $("#loginMessage").html(`<p>Erreur : ${e.statusText}.</p>`);
+                const serverMessage = e.responseJSON && e.responseJSON.message ? e.responseJSON.message : '';
+                // 403 = jeton CSRF périmé (page restée ouverte trop longtemps) : on le renouvelle et on réessaie une fois.
+                if (e.status === 403 && !loginRetry && /jeton/i.test(serverMessage)) {
+                    loginRetry = true;
+                    $.getJSON('csrf.php', function(data) {
+                        if (data && data.csrf) {
+                            window.MP_CSRF = data.csrf;
+                            $.ajaxSetup({ headers: { 'X-CSRF-Token': data.csrf } });
+                            sendLogin();
+                        } else {
+                            loginRetry = false;
+                            $("#loginMessage").text('Impossible de renouveler le jeton de sécurité. Rechargez la page.');
+                        }
+                    }).fail(function() {
+                        loginRetry = false;
+                        $("#loginMessage").text('Impossible de renouveler le jeton de sécurité. Rechargez la page.');
+                    });
+                    return;
+                }
+                loginRetry = false;
+                $("#loginMessage").text(serverMessage || `Erreur : ${e.statusText}.`);
             }
         });
+    };
 
-    } else {
-        // Message d'erreur si les champs sont vides
-        $("#loginMessage").html(`Veuillez remplir tous les champs.`);
-    }
+    sendLogin();
 };
 
 const deconn = () => {
